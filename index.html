@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Simple Driving Game</title>
+<style>
+    body {
+        background: #111;
+        color: #fff;
+        font-family: Arial, sans-serif;
+        text-align: center;
+        margin: 0;
+        padding: 0;
+    }
+
+    #gameCanvas {
+        background: #222;
+        display: block;
+        margin: 20px auto;
+        border: 3px solid #555;
+    }
+
+    .hud {
+        margin-top: 10px;
+        font-size: 20px;
+    }
+</style>
+</head>
+<body>
+
+<h1>Driving Game (WASD)</h1>
+
+<canvas id="gameCanvas" width="600" height="400"></canvas>
+
+<div class="hud">
+    Speed: <span id="speedText">0</span> km/h |
+    RPM: <span id="rpmText">800</span> |
+    Steering: <span id="steerText">0</span>°
+</div>
+
+<script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const speedText = document.getElementById("speedText");
+    const rpmText = document.getElementById("rpmText");
+    const steerText = document.getElementById("steerText");
+
+    // --- Car physics ---
+    let speed = 0;          // km/h
+    let rpm = 800;          // idle
+    let steering = 0;       // -45 to +45 degrees
+    let x = 300, y = 200;   // car position
+    let angle = 0;          // car direction
+
+    const keys = {};
+
+    document.addEventListener("keydown", e => keys[e.key.toLowerCase()] = true);
+    document.addEventListener("keyup", e => keys[e.key.toLowerCase()] = false);
+
+    function updatePhysics() {
+        // Throttle (W)
+        if (keys["w"]) speed += 0.4;
+
+        // Brake (S)
+        if (keys["s"]) speed -= 0.7;
+
+        // Natural drag
+        speed *= 0.98;
+
+        // Clamp speed
+        speed = Math.max(0, Math.min(180, speed));
+
+        // RPM follows speed
+        rpm = 800 + speed * 40;
+
+        // Steering (A/D)
+        if (keys["a"]) steering -= 2;
+        if (keys["d"]) steering += 2;
+
+        // Clamp steering
+        steering = Math.max(-45, Math.min(45, steering));
+
+        // Auto-center steering
+        steering *= 0.9;
+
+        // Convert steering to turning
+        angle += (steering * 0.02);
+
+        // Move car
+        const rad = angle * Math.PI / 180;
+        x += Math.cos(rad) * (speed / 20);
+        y += Math.sin(rad) * (speed / 20);
+
+        // Wrap around edges
+        if (x < 0) x = canvas.width;
+        if (x > canvas.width) x = 0;
+        if (y < 0) y = canvas.height;
+        if (y > canvas.height) y = 0;
+    }
+
+    function drawCar() {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(angle * Math.PI / 180);
+
+        ctx.fillStyle = "#0af";
+        ctx.fillRect(-15, -8, 30, 16);
+
+        ctx.restore();
+    }
+
+    function gameLoop() {
+        updatePhysics();
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        drawCar();
+
+        // Update HUD
+        speedText.textContent = speed.toFixed(0);
+        rpmText.textContent = rpm.toFixed(0);
+        steerText.textContent = steering.toFixed(0);
+
+        requestAnimationFrame(gameLoop);
+    }
+
+    gameLoop();
+</script>
+
+</body>
+</html>
